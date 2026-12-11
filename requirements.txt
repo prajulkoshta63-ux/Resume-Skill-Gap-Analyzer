@@ -1,0 +1,6 @@
+streamlit
+google-generativeai
+PyMuPDF
+python-docx
+python-dotenv
+matplotlib
