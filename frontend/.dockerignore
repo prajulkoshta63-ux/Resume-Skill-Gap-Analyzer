@@ -1,0 +1,52 @@
+# Node modules and Python virtual environments
+node_modules/
+**/node_modules/
+venv/
+.venv/
+**/venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+**/*.pyc
+.pytest_cache/
+**/.pytest_cache/
+
+# Build and test artifacts
+dist/
+**/dist/
+dist-ssr/
+**/dist-ssr/
+build/
+**/build/
+test-results/
+**/test-results/
+playwright-report/
+**/playwright-report/
+blob-report/
+playwright/.cache/
+
+# Backups, environment secrets, and logs
+_backups_*/
+backups_*/
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.log
+**/*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Version control and OS files
+.git/
+**/.git/
+.DS_Store
+Thumbs.db

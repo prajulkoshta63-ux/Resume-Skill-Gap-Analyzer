@@ -1,0 +1,65 @@
+version: '3.8'
+
+# ==================================================
+# Production Docker Compose — Resume Skill Gap Analyzer
+# ==================================================
+# Architecture:
+# - Frontend: Nginx reverse proxy + Vite SPA static bundle (Port 80)
+# - Backend: FastAPI + Uvicorn (single-worker for SQLite concurrency) (Port 8000)
+# - Persistent Volumes: Database and uploaded resumes survive container rebuilds
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: resume_analyzer_backend
+    restart: unless-stopped
+    environment:
+      - ENVIRONMENT=production
+      - DATABASE_URL=sqlite:////app/data/resume_analyzer.db
+      - ALLOWED_ORIGINS=http://localhost,http://localhost:80,http://127.0.0.1
+      - ENABLE_DOCS=false
+      - TRUSTED_PROXY_IPS=172.28.0.10
+      - FORWARDED_ALLOW_IPS=172.28.0.10
+    env_file:
+      - ./backend/.env
+    volumes:
+      # Persistent storage: SQLite database and uploaded resumes MUST be mounted
+      - sqlite_data:/app/data
+      - resume_uploads:/app/uploads/resumes
+      - db_backups:/app/backups
+    expose:
+      - "8000"
+    networks:
+      internal_net:
+        ipv4_address: 172.28.0.20
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: resume_analyzer_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      internal_net:
+        ipv4_address: 172.28.0.10
+
+networks:
+  internal_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  sqlite_data:
+    driver: local
+  resume_uploads:
+    driver: local
+  db_backups:
+    driver: local
