@@ -83,24 +83,25 @@ Base.metadata.create_all(bind=engine)
 
 
 def ensure_company_profile_columns():
-    """Idempotently adds P0 Phase 1 columns to legacy SQLite company_profiles tables."""
+    """Idempotently adds missing company profile columns."""
+    from sqlalchemy import inspect
+
+    inspector = inspect(engine)
+    if not inspector.has_table("company_profiles"):
+        return
+
+    cols = {
+        column["name"]
+        for column in inspector.get_columns("company_profiles")
+    }
+
     with engine.begin() as conn:
-        cols = {
-            row[1]
-            for row in conn.execute(text("PRAGMA table_info(company_profiles)")).fetchall()
-        }
-        if not cols:
-            return
         if "contact_person" not in cols:
             conn.execute(text("ALTER TABLE company_profiles ADD COLUMN contact_person VARCHAR(200)"))
         if "phone_number" not in cols:
             conn.execute(text("ALTER TABLE company_profiles ADD COLUMN phone_number VARCHAR(50)"))
         if "verification_status" not in cols:
-            conn.execute(
-                text(
-                    "ALTER TABLE company_profiles ADD COLUMN verification_status VARCHAR(20) NOT NULL DEFAULT 'approved'"
-                )
-            )
+            conn.execute(text("ALTER TABLE company_profiles ADD COLUMN verification_status VARCHAR(20) NOT NULL DEFAULT 'approved'"))
         if "reviewed_by" not in cols:
             conn.execute(text("ALTER TABLE company_profiles ADD COLUMN reviewed_by INTEGER REFERENCES users(id)"))
         if "reviewed_at" not in cols:
