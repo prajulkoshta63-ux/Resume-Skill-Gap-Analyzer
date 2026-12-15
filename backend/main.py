@@ -576,7 +576,8 @@ def apply_to_job(
 
     for attempt in range(max_db_retries):
         try:
-            db.execute(text("BEGIN IMMEDIATE"))
+            if engine.dialect.name == "sqlite":
+                db.execute(text("BEGIN IMMEDIATE"))
 
             locked_pair = (
                 db.query(models.Job, models.CompanyProfile)
@@ -586,6 +587,7 @@ def apply_to_job(
                     models.Job.is_active == True,
                     models.CompanyProfile.verification_status == "approved",
                 )
+                .with_for_update()
                 .first()
             )
             if not locked_pair:
@@ -1578,8 +1580,11 @@ def normalize_extracted_text(text: str) -> str:
         text = text.replace(lig, rep)
 
     text = unicodedata.normalize("NFKC", text)
-    text = text.replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
-    text = text.replace("—", "-").replace("–", "-").replace("â€“", "-").replace("â€”", "-")
+    text = text.translate(str.maketrans({
+        "\u201c": '"', "\u201d": '"',
+        "\u2018": "'", "\u2019": "'",
+        "\u2013": "-", "\u2014": "-",
+    }))
     text = re.sub(r"[\u2022\u2023\u25b6\u25aa\u25cf\u25cb\u2713\u2714\u2605\u2043]", "\n", text)
     text = text.replace("\xa0", " ").replace("\u200b", "").replace("\ufeff", "")
 
@@ -2473,7 +2478,8 @@ async def analyze_resume(
         for attempt in range(max_db_retries):
             try:
                 # Cross-process mutual exclusion via SQLite RESERVED write lock
-                db.execute(text("BEGIN IMMEDIATE"))
+                if engine.dialect.name == "sqlite":
+                    db.execute(text("BEGIN IMMEDIATE"))
 
                 # Verify active job from approved company still exists under the write lock
                 active_job = (
@@ -2484,6 +2490,7 @@ async def analyze_resume(
                         models.Job.is_active == True,
                         models.CompanyProfile.verification_status == "approved",
                     )
+                    .with_for_update()
                     .first()
                 )
                 if not active_job:
